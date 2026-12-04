@@ -23,6 +23,12 @@ services:
       MB_JETTY_HOST: 0.0.0.0
       MB_ANON_TRACKING_ENABLED: "false"
       MB_CHECK_FOR_UPDATES: "false"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:3000/api/health"]
+      start_period: 45s
+      interval: 5s
+      timeout: 3s
+      retries: 24
     volumes:
       - app_state:/metabase-data
     ports:
