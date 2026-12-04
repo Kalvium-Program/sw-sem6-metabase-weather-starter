@@ -1,0 +1,32 @@
+name: Dashboard starter smoke test
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Start pinned containers
+        run: docker compose up -d --wait --wait-timeout 240
+      - name: Seed and reopen the local dashboard
+        run: |
+          printf '%s\n' 'Synthetic-lab-123!' | python3.12 prepare.py
+          printf '%s\n' 'Synthetic-lab-123!' | python3.12 prepare.py
+      - name: Check the reporting connection and seed cards
+        run: python3.12 tests/smoke.py
+      - name: Reconcile directly in PostgreSQL
+        run: |
+          docker compose exec -T -e PGPASSWORD=dashboard_lab_read db psql -X -v ON_ERROR_STOP=1 -P expanded=auto -h 127.0.0.1 -U dashboard_reader -d metabase_lab < reconcile.sql
+      - name: Collect startup logs on failure
+        if: failure()
+        run: docker compose logs --tail=120
+      - name: Stop the disposable runner copy
+        if: always()
+        run: docker compose down -v
